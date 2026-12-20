@@ -34,6 +34,38 @@ function text(ctx, s, x, y, size, color, align = 'left', weight = 800) {
   ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color;
   ctx.fillText(String(s), x, y);
 }
+// Shrink (then ellipsis) so a string always fits maxW — no clipped text.
+function fitText(ctx, s, x, y, maxW, size, color, align = 'left', weight = 800, minSize = 12) {
+  let str = String(s); let sz = size;
+  ctx.font = `${weight} ${sz}px system-ui, "Segoe UI", sans-serif`;
+  while (sz > minSize && ctx.measureText(str).width > maxW) {
+    sz -= 1; ctx.font = `${weight} ${sz}px system-ui, "Segoe UI", sans-serif`;
+  }
+  while (str.length > 1 && ctx.measureText(str).width > maxW) {
+    str = `${str.slice(0, -2).trimEnd()}…`;
+  }
+  text(ctx, str, x, y, sz, color, align, weight);
+  return sz;
+}
+// Wrap a card name onto at most two lines, shrinking before truncating.
+function wrapName(ctx, s, x, y, maxW, color) {
+  const words = String(s).split(/\s+/);
+  for (let size = 16; size >= 13; size -= 1) {
+    ctx.font = `800 ${size}px system-ui, "Segoe UI", sans-serif`;
+    const lines = [''];
+    for (const word of words) {
+      const trial = lines[lines.length - 1] ? `${lines[lines.length - 1]} ${word}` : word;
+      if (ctx.measureText(trial).width <= maxW || !lines[lines.length - 1]) {
+        lines[lines.length - 1] = trial;
+      } else lines.push(word);
+    }
+    if (lines.length <= 2 && lines.every((l) => ctx.measureText(l).width <= maxW)) {
+      lines.forEach((l, i) => text(ctx, l, x, y + i * (size + 3), size, color, 'left', 800));
+      return;
+    }
+  }
+  fitText(ctx, s, x, y, maxW, 14, color, 'left', 800, 13);
+}
 function fraction(ctx, x, y, done, total, label, color) {
   text(ctx, `${done}/${total}`, x, y, 58, color, 'left', 900);
   ctx.font = '900 58px system-ui, sans-serif';
@@ -73,25 +105,25 @@ export function drawContractBoard(ctx, w, h, data = {}) {
   });
 
   // Header: title, rank, bushels.
-  text(ctx, 'THE LONG FURROW', 34, 44, 52, P.ink, 'left', 900);
-  text(ctx, 'CONTRACT BOARD — pick a field, fly three passes, land before dark',
-    36, 88, 22, P.umber, 'left', 700);
-  panel(ctx, w - 430, 22, 396, 86, 14, P.ink, P.wheat, 3);
-  text(ctx, String(save.rank || 'SEASON RANK').toUpperCase().slice(0, 22),
-    w - 404, 48, 21, P.wheat, 'left', 800);
-  text(ctx, `${Math.round(num(save.bushels))} bu`, w - 404, 84, 40, '#ffffff', 'left', 900);
-  text(ctx, 'BUSHELS BANKED', w - 58, 84, 18, P.sky, 'right', 700);
+  text(ctx, 'THE LONG FURROW', 34, 36, 46, P.ink, 'left', 900);
+  fitText(ctx, 'CONTRACT BOARD — pick a field, fly three passes, land before dark',
+    36, 72, w - 500, 20, P.umber, 'left', 700, 15);
+  panel(ctx, w - 430, 16, 396, 76, 14, P.ink, P.wheat, 3);
+  fitText(ctx, String(save.rank || 'SEASON RANK').toUpperCase(),
+    w - 404, 38, 344, 19, P.wheat, 'left', 800, 13);
+  text(ctx, `${Math.round(num(save.bushels))} bu`, w - 404, 70, 36, '#ffffff', 'left', 900);
+  text(ctx, 'BUSHELS BANKED', w - 58, 70, 17, P.sky, 'right', 700);
 
   // Huge fractions row — the board's headline numbers.
-  panel(ctx, 34, 116, w - 68, 96, 16, P.ink, null);
+  panel(ctx, 34, 88, w - 68, 84, 16, P.ink, null);
   let fx = 62;
-  fx += fraction(ctx, fx, 164, contractsDone, 24, 'CONTRACTS', P.wheat) + 44;
-  fx += fraction(ctx, fx, 164, passesDone, 72, 'PASSES', P.sky) + 44;
-  fx += fraction(ctx, fx, 164, refitsOwned, 24, 'REFITS', '#9ed08a') + 44;
-  fraction(ctx, fx, 164, featsDone, 24, 'FEATS', '#f2c94c');
+  fx += fraction(ctx, fx, 130, contractsDone, 24, 'CONTRACTS', P.wheat) + 44;
+  fx += fraction(ctx, fx, 130, passesDone, 72, 'PASSES', P.sky) + 44;
+  fx += fraction(ctx, fx, 130, refitsOwned, 24, 'REFITS', '#9ed08a') + 44;
+  fraction(ctx, fx, 130, featsDone, 24, 'FEATS', '#f2c94c');
 
   // 6 x 4 contract grid.
-  const gridX = 34, gridY = 228, gridW = w - 68 - 330, gridH = h - gridY - 150;
+  const gridX = 34, gridY = 184, gridW = w - 68 - 330, gridH = h - 144 - gridY - 10;
   const cols = 6, rows = 4, gap = 10;
   const cw = (gridW - gap * (cols - 1)) / cols;
   const ch = (gridH - gap * (rows - 1)) / rows;
@@ -104,25 +136,24 @@ export function drawContractBoard(ctx, w, h, data = {}) {
       isSel ? P.red : FRONT_COLORS[front], isSel ? 5 : 3);
     ctx.fillStyle = FRONT_COLORS[front];
     ctx.fillRect(cx, cy, cw, 10);
-    text(ctx, `#${i + 1}`, cx + 12, cy + 30, 19, P.umber, 'left', 900);
-    if (c.grade) text(ctx, c.grade, cx + cw - 14, cy + 32, 30,
+    text(ctx, `#${i + 1}`, cx + 11, cy + 25, 18, P.umber, 'left', 900);
+    if (c.grade) text(ctx, c.grade, cx + cw - 12, cy + 26, 28,
       c.grade === 'S' ? P.wheat : P.teal, 'right', 900);
-    else if (c.done) text(ctx, '✓', cx + cw - 14, cy + 30, 26, P.alfalfa, 'right', 900);
-    else if (c.locked) text(ctx, '🔒', cx + cw - 14, cy + 30, 20, P.umber, 'right', 800);
+    else if (c.done) text(ctx, 'DONE', cx + cw - 12, cy + 25, 14, P.alfalfa, 'right', 900);
+    else if (c.locked) text(ctx, 'LOCKED', cx + cw - 12, cy + 25, 13, P.umber, 'right', 900);
     const name = String(c.name || c.fieldName || `Field ${i + 1}`);
-    text(ctx, name.length > 15 ? `${name.slice(0, 14)}…` : name,
-      cx + 12, cy + 58, 20, P.ink, 'left', 800);
-    text(ctx, `${String(c.crop || 'crop').toUpperCase()} · ${Math.round(num(c.acres))} AC`,
-      cx + 12, cy + 84, 16, P.umber, 'left', 700);
+    wrapName(ctx, name, cx + 11, cy + 44, cw - 22, P.ink);
+    fitText(ctx, `${String(c.crop || 'crop').replace('-', ' ').toUpperCase()} · ${Math.round(num(c.acres))} AC`,
+      cx + 11, cy + ch - 29, cw - 22, 13, P.umber, 'left', 700, 11);
     // Pass pips + pay.
     const passes = Math.max(1, num(c.passes, 3));
     for (let p = 0; p < passes; p++) {
-      ctx.beginPath(); ctx.arc(cx + 20 + p * 24, cy + ch - 22, 8, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(cx + 18 + p * 21, cy + ch - 13, 6.5, 0, Math.PI * 2);
       ctx.fillStyle = c.done || p < num(c.passesDone) ? P.alfalfa : '#ddd2b8'; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = P.umber; ctx.stroke();
     }
-    text(ctx, `${Math.round(num(c.payBushels))} bu`, cx + cw - 12, cy + ch - 22,
-      19, P.alfalfa, 'right', 900);
+    text(ctx, `${Math.round(num(c.payBushels))} bu`, cx + cw - 11, cy + ch - 13,
+      18, P.alfalfa, 'right', 900);
   });
 
   // Selected contract detail rail.
@@ -131,8 +162,8 @@ export function drawContractBoard(ctx, w, h, data = {}) {
   panel(ctx, rx, gridY, rw, gridH, 16, P.ink, P.wheat, 3);
   const front = Math.max(0, Math.min(3, num(sel.front, Math.floor(selected / 6))));
   text(ctx, FRONT_NAMES[front], rx + 24, gridY + 34, 20, FRONT_COLORS[front], 'left', 900);
-  text(ctx, String(sel.name || '—').slice(0, 20), rx + 24, gridY + 76, 34, '#ffffff', 'left', 900);
-  text(ctx, String(sel.fieldName || '').slice(0, 26), rx + 24, gridY + 112, 20, P.sky, 'left', 700);
+  fitText(ctx, String(sel.name || '—'), rx + 24, gridY + 76, rw - 48, 34, '#ffffff', 'left', 900, 20);
+  fitText(ctx, String(sel.fieldName || ''), rx + 24, gridY + 112, rw - 48, 20, P.sky, 'left', 700, 14);
   const rowsDetail = [
     ['ACRES', `${Math.round(num(sel.acres))}`],
     ['CHEMICAL', `${Math.round(num(sel.gallons))} gal`],
@@ -142,38 +173,50 @@ export function drawContractBoard(ctx, w, h, data = {}) {
     ['BEST GRADE', sel.grade || (sel.done ? 'done' : 'not flown')],
   ];
   rowsDetail.forEach(([k, v], i) => {
-    const yy = gridY + 156 + i * 44;
-    text(ctx, k, rx + 24, yy, 17, 'rgba(246,236,215,0.75)', 'left', 700);
-    text(ctx, v, rx + rw - 24, yy, 22, '#ffffff', 'right', 800);
+    const yy = gridY + 152 + i * 40;
+    text(ctx, k, rx + 24, yy, 16, 'rgba(246,236,215,0.75)', 'left', 700);
+    ctx.font = '700 16px system-ui, sans-serif';
+    const labelW = ctx.measureText(k).width;
+    fitText(ctx, v, rx + rw - 24, yy, rw - 60 - labelW, 22, '#ffffff', 'right', 800, 14);
   });
   const btnY = gridY + gridH - 74;
   panel(ctx, rx + 24, btnY, rw - 48, 54, 12, sel.locked ? '#8a7a5c' : P.wheat, null);
-  text(ctx, sel.locked ? 'LOCKED — FLY EARLIER FRONTS' : '▶  FLY THIS CONTRACT',
-    rx + rw / 2, btnY + 28, 21, P.ink, 'center', 900);
+  fitText(ctx, sel.locked ? 'LOCKED — FLY EARLIER FRONTS' : '▶  FLY THIS CONTRACT',
+    rx + rw / 2, btnY + 28, rw - 64, 21, P.ink, 'center', 900, 14);
 
   // Bottom strip: forecast left, refit shelf right.
-  const by = h - 128;
+  const by = h - 144;
   panel(ctx, 34, by, gridW, 92, 14, 'rgba(29,39,51,0.92)', P.teal, 2);
-  text(ctx, 'FORECAST', 58, by + 26, 19, P.sky, 'left', 900);
+  text(ctx, 'FORECAST', 58, by + 24, 19, P.sky, 'left', 900);
   const shown = forecast.slice(0, 4);
   if (!shown.length) text(ctx, 'clear, light wind, long evening', 58, by + 62, 21, P.paper, 'left', 700);
   shown.forEach((f, i) => {
     const fx2 = 58 + i * (gridW / 4);
-    text(ctx, String(f.label || `Day ${i + 1}`).toUpperCase().slice(0, 12),
-      fx2, by + 56, 18, P.wheat, 'left', 800);
-    text(ctx, `${Math.round(num(f.windKt))}kt ${f.tempF != null ? `${Math.round(f.tempF)}°F` : ''}`,
-      fx2, by + 80, 19, '#ffffff', 'left', 700);
+    fitText(ctx, String(f.label || `Day ${i + 1}`).toUpperCase(),
+      fx2, by + 52, gridW / 4 - 28, 18, P.wheat, 'left', 800, 13);
+    fitText(ctx, `${Math.round(num(f.windKt))}kt ${f.tempF != null ? `${Math.round(f.tempF)}°F` : ''}`,
+      fx2, by + 76, gridW / 4 - 28, 19, '#ffffff', 'left', 700, 13);
   });
   panel(ctx, rx, by, rw, 92, 14, 'rgba(122,74,43,0.95)', P.wheat, 2);
-  text(ctx, `REFIT SHELF ${refitsOwned}/24`, rx + 22, by + 26, 19, P.wheat, 'left', 900);
+  text(ctx, `REFIT SHELF ${refitsOwned}/24`, rx + 22, by + 24, 19, P.wheat, 'left', 900);
   const shelf = refits.slice(0, 6);
   if (!shelf.length) {
     text(ctx, 'spend bushels between contracts', rx + 22, by + 62, 19, P.paper, 'left', 700);
   }
   shelf.forEach((r, i) => {
-    const sx = rx + 22 + (i % 3) * 98, sy = by + 54 + Math.floor(i / 3) * 30;
-    text(ctx, `${r.owned ? '✓' : '·'} ${String(r.name || '').slice(0, 9)}`,
-      sx, sy, 16, r.owned ? '#9ed08a' : P.paper, 'left', 700);
+    const sx = rx + 22 + (i % 2) * 140, sy = by + 46 + Math.floor(i / 2) * 17;
+    // Drawn mark, not a glyph: the check character renders as tofu here.
+    ctx.strokeStyle = r.owned ? '#9ed08a' : 'rgba(246,236,215,0.55)';
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    if (r.owned) {
+      ctx.moveTo(sx, sy); ctx.lineTo(sx + 4, sy + 4); ctx.lineTo(sx + 10, sy - 5);
+    } else {
+      ctx.arc(sx + 5, sy, 4, 0, Math.PI * 2);
+    }
+    ctx.stroke();
+    const short = String(r.name || '').split(/\s+/).slice(0, 2).join(' ').replace(/,$/, '');
+    fitText(ctx, short, sx + 16, sy, 118, 15, r.owned ? '#9ed08a' : P.paper, 'left', 700, 11);
   });
   ctx.restore();
 }

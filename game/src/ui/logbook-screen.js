@@ -36,6 +36,17 @@ function text(ctx, s, x, y, size, color, align = 'left', weight = 800) {
   ctx.fillText(String(s), x, y);
 }
 
+function fitText(ctx, s, x, y, maxW, size, color, align = 'left', weight = 800, minSize = 12) {
+  let str = String(s); let sz = size;
+  ctx.font = `${weight} ${sz}px system-ui, "Segoe UI", sans-serif`;
+  while (sz > minSize && ctx.measureText(str).width > maxW) {
+    sz -= 1; ctx.font = `${weight} ${sz}px system-ui, "Segoe UI", sans-serif`;
+  }
+  while (str.length > 1 && ctx.measureText(str).width > maxW) {
+    str = `${str.slice(0, -2).trimEnd()}…`;
+  }
+  text(ctx, str, x, y, sz, color, align, weight);
+}
 function seal(ctx, cx, cy, r, grade) {
   const color = GRADE_COLORS[grade] || P.teal;
   ctx.save();
@@ -116,7 +127,7 @@ export function drawLogbook(ctx, w, h, data = {}, drawTraceArg = null) {
   text(ctx, 'PILOT LOGBOOK', 92, 42, 50, '#ffffff', 'left', 900);
   text(ctx, `${String(rank.season || 'SEASON').toUpperCase()} · ${String(rank.title || 'AG PILOT').toUpperCase()}`,
     94, 84, 21, P.wheat, 'left', 800);
-  text(ctx, `${num(feats.done)}/${num(feats.total, 24)} FEATS`, w - 40, 42, 44, P.wheat, 'right', 900);
+  fitText(ctx, `${num(feats.done)}/${num(feats.total, 24)} FEATS`, w - 40, 42, 420, 44, P.wheat, 'right', 900, 28);
   if (rank.bushels != null) {
     text(ctx, `${Math.round(num(rank.bushels))} bu banked${rank.nextAt ? ` · next rank at ${rank.nextAt}` : ''}`,
       w - 40, 84, 20, P.sky, 'right', 700);
@@ -124,9 +135,9 @@ export function drawLogbook(ctx, w, h, data = {}, drawTraceArg = null) {
 
   // Left column: seal, score, ghost comparison.
   seal(ctx, 196, 268, 104, grade);
-  text(ctx, String(latest.contractName || recorder.contractName || 'LAST CONTRACT').slice(0, 24),
-    196, 404, 23, P.ink, 'center', 900);
-  text(ctx, `${Math.round(score)} PTS`, 196, 452, 56, P.ink, 'center', 900);
+  fitText(ctx, String(latest.contractName || recorder.contractName || 'LAST CONTRACT'),
+    196, 404, 330, 23, P.ink, 'center', 900, 15);
+  fitText(ctx, `${Math.round(score)} PTS`, 196, 452, 330, 56, P.ink, 'center', 900, 34);
   if (ghost) {
     const delta = num(ghost.delta, score - num(ghost.score));
     panel(ctx, 76, 492, 240, 86, 14, P.ink, P.teal, 2);
@@ -138,7 +149,7 @@ export function drawLogbook(ctx, w, h, data = {}, drawTraceArg = null) {
   const totalAcres = entries.reduce((s, e) => s + num(e?.acres), 0);
   const totalGal = entries.reduce((s, e) => s + num(e?.gallons), 0);
   text(ctx, `${Math.round(totalAcres)} ACRES · ${Math.round(totalGal)} GAL ALL-TIME`,
-    196, h - 52, 19, P.umber, 'center', 800);
+    196, h - 72, 18, P.umber, 'center', 800);
 
   // Middle: breakdown bars.
   const bx = 356, bw = Math.min(430, w - bx - 420);
@@ -170,10 +181,10 @@ export function drawLogbook(ctx, w, h, data = {}, drawTraceArg = null) {
     const yy = 196 + i * 56;
     panel(ctx, ex, yy - 24, ew, 48, 10, i === 0 ? '#fff3d6' : 'rgba(255,250,240,0.8)',
       i === 0 ? P.wheat : 'rgba(122,74,43,0.4)', i === 0 ? 3 : 2);
-    text(ctx, String(e.contractName || e.name || 'Contract').slice(0, 18),
-      ex + 16, yy, 20, P.ink, 'left', 800);
-    text(ctx, `${Math.round(num(e.acres))}ac`, ex + ew - 108, yy, 18, P.umber, 'right', 700);
-    text(ctx, String(e.grade || '—').toUpperCase(), ex + ew - 62, yy, 30,
+    fitText(ctx, String(e.contractName || e.name || 'Contract'),
+      ex + 16, yy, ew - 216, 20, P.ink, 'left', 800, 14);
+    text(ctx, `${Math.round(num(e.acres))}ac`, ex + ew - 150, yy, 18, P.umber, 'right', 700);
+    text(ctx, String(e.grade || '—').toUpperCase(), ex + ew - 112, yy, 26,
       GRADE_COLORS[String(e.grade || '').toUpperCase()] || P.teal, 'center', 900);
     text(ctx, `${Math.round(num(e.score))}`, ex + ew - 16, yy, 20, P.ink, 'right', 900);
   });
@@ -184,7 +195,7 @@ export function drawLogbook(ctx, w, h, data = {}, drawTraceArg = null) {
   });
 
   // Bottom: recorder trace chart (callback wins over built-in).
-  const tx = 356, ty = h - 238, tw = w - tx - 34, th = 196;
+  const tx = 356, ty = h - 248, tw = w - tx - 34, th = 188;
   if (drawTrace) {
     panel(ctx, tx, ty, tw, th, 12, '#fffaf0', P.umber, 2);
     text(ctx, 'RECORDER TRACE', tx + 18, ty + 24, 18, P.umber, 'left', 900);
