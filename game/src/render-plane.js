@@ -287,9 +287,10 @@ function lamp(ctx, cx, cy, radius, label, colour, lit) {
     ctx.fill();
   }
   ctx.fillStyle = PALETTE.paper;
-  ctx.font = `700 ${Math.max(8, radius * 1.05)}px ${FONT.body}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(label, cx, cy + radius + 13);
+  ctx.font = `800 ${Math.max(10, radius * 1.25)}px ${FONT.body}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, cx + radius + 5, cy + 1);
 }
 
 // Bottom instrument strip. Reads the flight-model state fields directly
@@ -359,12 +360,12 @@ export function drawInstrumentPanel(ctx, width, height, plane) {
     ]);
 
   // Warning lamps ride above the dials, where a glance catches them.
-  const lampY = top + 24;
-  const lampR = clamp(panelH * 0.075, 7, 10);
-  lamp(ctx, width * 0.4, lampY, lampR, 'STALL', PALETTE.lampRed, Boolean(plane.stalled));
-  lamp(ctx, width * 0.47, lampY, lampR, 'HEAT', PALETTE.lampAmber, (plane.heat ?? 0) > 0.85);
-  lamp(ctx, width * 0.54, lampY, lampR, 'SPRAY', PALETTE.lampGreen, Boolean(plane.sprayOn));
-  lamp(ctx, width * 0.61, lampY, lampR, 'FUEL', PALETTE.lampAmber, (plane.fuelGal ?? 99) < 8);
+  const lampY = top + 15;
+  const lampR = clamp(panelH * 0.06, 6, 8);
+  lamp(ctx, width * 0.375, lampY, lampR, 'STALL', PALETTE.lampRed, Boolean(plane.stalled));
+  lamp(ctx, width * 0.455, lampY, lampR, 'HEAT', PALETTE.lampAmber, (plane.heat ?? 0) > 0.85);
+  lamp(ctx, width * 0.525, lampY, lampR, 'SPRAY', PALETTE.lampGreen, Boolean(plane.sprayOn));
+  lamp(ctx, width * 0.605, lampY, lampR, 'FUEL', PALETTE.lampAmber, (plane.fuelGal ?? 99) < 8);
   ctx.restore();
 }
 
@@ -383,8 +384,8 @@ function drawCompass(ctx, cx, cy, radius, headingDegValue) {
   for (let i = 0; i < 12; i += 1) {
     const a = (i / 12) * Math.PI * 2 - (headingDegValue * CONVERT.degToRad) - Math.PI / 2;
     if (i % 3 === 0) {
-      ctx.font = `900 ${radius * 0.42}px ${FONT.body}`;
-      ctx.fillText(points[i / 3], cx + Math.cos(a) * radius * 0.68, cy + Math.sin(a) * radius * 0.68);
+      ctx.font = `900 ${radius * 0.33}px ${FONT.body}`;
+      ctx.fillText(points[i / 3], cx + Math.cos(a) * radius * 0.63, cy + Math.sin(a) * radius * 0.63);
     } else {
       ctx.strokeStyle = PALETTE.dialInk;
       ctx.lineWidth = 1.6;
@@ -403,10 +404,10 @@ function drawCompass(ctx, cx, cy, radius, headingDegValue) {
   ctx.closePath();
   ctx.fill();
   ctx.fillStyle = PALETTE.dialInk;
-  ctx.font = `900 ${radius * 0.4}px ${FONT.mono}`;
-  ctx.fillText(String(Math.round(headingDegValue)).padStart(3, '0'), cx, cy + radius * 0.16);
-  ctx.font = `700 ${radius * 0.3}px ${FONT.body}`;
-  ctx.fillText('HDG', cx, cy + radius * 0.52);
+  ctx.font = `900 ${radius * 0.38}px ${FONT.mono}`;
+  ctx.fillText(String(Math.round(headingDegValue)).padStart(3, '0'), cx, cy + radius * 0.1);
+  ctx.font = `700 ${radius * 0.25}px ${FONT.body}`;
+  ctx.fillText('HDG', cx, cy + radius * 0.42);
   ctx.textBaseline = 'alphabetic';
 }
 

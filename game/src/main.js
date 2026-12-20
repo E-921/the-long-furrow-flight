@@ -366,6 +366,24 @@ function boardContracts() {
   });
 }
 
+// Bottom ticker: centred in its 44px bar, shrunk/ellipsised to fit width.
+function drawTicker(w, h, line) {
+  ctx.fillStyle = 'rgba(29,39,51,0.88)';
+  ctx.fillRect(0, h - 44, w, 44);
+  ctx.fillStyle = '#f6ecd7';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  let str = String(line); let size = 19;
+  ctx.font = `600 ${size}px system-ui, sans-serif`;
+  while (size > 14 && ctx.measureText(str).width > w - 44) {
+    size -= 1; ctx.font = `600 ${size}px system-ui, sans-serif`;
+  }
+  while (str.length > 1 && ctx.measureText(str).width > w - 44) {
+    str = `${str.slice(0, -2).trimEnd()}…`;
+  }
+  ctx.fillText(str, 22, h - 22);
+}
+
 function drawBoard(w, h) {
   const c = contract();
   const rows = forecastFor(c, frontOf(c), 7).slice(0, 4).map((r) => ({
@@ -385,16 +403,9 @@ function drawBoard(w, h) {
   });
   const pest = worstPestForCrop(c.crop);
   const best = bestPayingCrop(game.prices);
-  ctx.fillStyle = 'rgba(29,39,51,0.88)';
-  ctx.fillRect(0, h - 44, w, 44);
-  ctx.fillStyle = '#f6ecd7';
-  ctx.font = '600 19px system-ui, sans-serif';
-  ctx.textAlign = 'left';
   const lesson = nextLesson(game.lessonDone);
-  ctx.fillText(
-    `${c.name} · ${pest ? pest.name : 'no pest pressure'} · ${lesson ? `checkride: ${lesson.name}` : 'checkride complete'}`,
-    22, h - 16,
-  );
+  drawTicker(w, h,
+    `${c.name} · ${pest ? pest.name : 'no pest pressure'} · ${lesson ? `checkride: ${lesson.name}` : 'checkride complete'}`);
 }
 
 function drawBriefScreen(w, h) {
@@ -468,12 +479,21 @@ function drawFly(w, h) {
     drawGateCallout(ctx, w, h, game.callout, game.calloutSub);
   }
   if (game.radioLine && game.timeS < game.radioUntil) {
+    const boxW = Math.min(560, w - 48);
     ctx.fillStyle = 'rgba(29,39,51,0.82)';
-    ctx.fillRect(24, 196, Math.min(560, w - 48), 42);
+    ctx.fillRect(24, 196, boxW, 42);
     ctx.fillStyle = '#f6ecd7';
-    ctx.font = '600 18px system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(game.radioLine.slice(0, 44), 40, 224);
+    ctx.textBaseline = 'middle';
+    let line = game.radioLine; let size = 18;
+    ctx.font = `600 ${size}px system-ui, sans-serif`;
+    while (size > 13 && ctx.measureText(line).width > boxW - 32) {
+      size -= 1; ctx.font = `600 ${size}px system-ui, sans-serif`;
+    }
+    while (line.length > 1 && ctx.measureText(line).width > boxW - 32) {
+      line = `${line.slice(0, -2).trimEnd()}…`;
+    }
+    ctx.fillText(line, 40, 218);
   }
   if (sortie.landing) {
     const lights = stripLightsState(
@@ -558,15 +578,8 @@ function drawLogbookScreen(w, h) {
   });
   const seal = gradeSeal(entry.grade);
   const summary = seasonSummary(save.logbook.length ? save.logbook : [entry]);
-  ctx.fillStyle = 'rgba(29,39,51,0.88)';
-  ctx.fillRect(0, h - 44, w, 44);
-  ctx.fillStyle = '#f6ecd7';
-  ctx.font = '600 19px system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(
-    `${seal.label} · spray ${Math.round((stats.sprayFraction || 0.6) * 100)}% · ENTER board`,
-    22, h - 16,
-  );
+  drawTicker(w, h,
+    `${seal.label} · spray ${Math.round((stats.sprayFraction || 0.6) * 100)}% · ENTER board`);
 }
 
 function resize() {
